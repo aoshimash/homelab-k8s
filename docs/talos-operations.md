@@ -355,8 +355,14 @@ node shutdown left as `Completed` are the same debris, and the
 (`k8s/infrastructure/grafana-alloy/prometheusrule-failed-pods.yaml`) fires to
 `#homelab-alerts` once a pod has sat in `Failed` phase for over 6h. Since
 PodGC deletes oldest-first, a *recently* failed pod is the last thing it
-touches — so anything this alert surfaces is either a real failure or residue
-that GC has not reached yet, and a human still decides whether to delete it.
+touches, so a reboot's own residue is never collected in time. The alert
+therefore excludes pods the kubelet terminated during a graceful node shutdown
+(`kube_pod_status_disruption_reason{reason="TerminationByKubelet"}`, unless the
+pod was `Evicted` for node pressure). Before that exclusion every reboot fired
+it 6h later — three times between 2026-09-22 and 2026-11-29, never on a real
+failure. Anything it surfaces now is most likely a real failure, and a human
+still decides whether to delete it. Reboot residue no longer alerts; it waits
+for PodGC or the manual cleanup above.
 See [#246](https://github.com/aoshimash/homelab-k8s/issues/246): the alert is
 deliberately notify-only, and PodGC was tuned rather than replacing it with a
 scheduled sweep, precisely so a fresh crash keeps its logs and exit code.
