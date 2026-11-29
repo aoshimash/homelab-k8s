@@ -101,6 +101,13 @@ The image group matches on **datasource** (`docker`) rather than on manager, so 
 image found by the `flux` manager inside a HelmRelease lands in the image PR rather
 than the chart PR. `separateMajorMinor` still splits major bumps out of those groups.
 
+Image **digest** bumps (same tag, new digest) go to a separate
+`container image digests` PR. A digest has no release date, so its age is
+bounded only by Renovate's newest commit on the branch, which resets on every
+re-commit. Grouped with version bumps, the digests held the whole
+`container images` PR (#412) at the 3-day window for two weekly merge sessions
+in a row (2026-11-27 and 2026-11-29). Split out, only the digest PR waits.
+
 **Cilium is deliberately excluded from the chart group** and always gets its own
 PR (`groupName: null` in a `packageRules` entry after the group rule; the option
 defaults to null and grouping only applies when it is non-null, so a later null

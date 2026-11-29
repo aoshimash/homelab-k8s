@@ -213,6 +213,19 @@
       "matchDatasources": ["docker"],
       "groupName": "container images"
     },
+    // Digest bumps get their own group, split from the version bumps above.
+    // A digest has no release date, so its age can only be bounded by
+    // Renovate's newest commit on the branch, and every re-commit resets that
+    // bound. Grouped with version bumps, it held the whole "container images"
+    // PR (#412) at the 3-day window on two consecutive weekly merge sessions
+    // (2026-11-27 and 2026-11-29), although the version bumps had their own
+    // release dates. Separate, a digest PR waits alone and the version PR can
+    // merge once its members are old enough. Must come after the rule above.
+    {
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest"],
+      "groupName": "container image digests"
+    },
     // The flux manager extracts images from HelmRelease `spec.values` already.
     // The kubernetes manager reads the same files (they carry apiVersion/kind),
     // so leaving it enabled reports the arc-runners runner image twice and would
