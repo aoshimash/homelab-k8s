@@ -81,6 +81,13 @@
   // PR labels
   "labels": ["dependencies", "renovate"],
 
+  // Request the owner's review on every Renovate PR. The merge-renovate-prs
+  // skill acts only on PRs whose review is requested from the user (GitHub's
+  // `review-requested:@me`), so without this every run finds nothing to do and
+  // PRs have to be named by hand. Renovate adds reviewers only when it creates
+  // a PR, never to PRs that are already open.
+  "reviewers": ["aoshimash"],
+
   // Custom managers for Talos / Kubernetes versions in talconfig.yaml
   "customManagers": [
     {
