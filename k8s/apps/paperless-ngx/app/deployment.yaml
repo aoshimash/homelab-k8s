@@ -76,19 +76,30 @@ spec:
             # high enough to outlast that without a needless restart;
             # readiness (below) still drops the pod from the Service during
             # the outage, which is correct.
+            # Host: localhost — since 3.5.0 paperless enforces ALLOWED_HOSTS,
+            # and kubelet sends the pod IP as the
+            # Host header, which Django rejects with 400. localhost is accepted
+            # (checked against 3.5.1 in the running pod, 2026-12-02).
             httpGet:
               path: /
               port: http
               scheme: HTTP
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 60
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 30
           readinessProbe:
+            # Same Host header as the liveness probe, for the same reason.
             httpGet:
               path: /
               port: http
               scheme: HTTP
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
