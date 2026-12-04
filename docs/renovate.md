@@ -130,6 +130,33 @@ for that release — the same matrix the
 require for `kubernetesVersion` bumps. The two versions move together and must
 not land in the same window.
 
+#### Apps with one-way migrations
+
+Home Assistant, paperless-ngx, Outline and Vikunja migrate their database (and
+Home Assistant its `.storage` files) one way on first start. Their version
+bumps leave the `container images` group and each get **their own PR**; their
+digest bumps still go to `container image digests`.
+
+A grouped PR is rolled back as one revert, and a revert restores the image,
+not the data. On 2026-12-02 one failing app in the grouped PR #412 caused a
+revert of all of them, and Home Assistant — healthy on the new version — then
+could not start its old image on the migrated data
+([incident](incidents/2026-12-02-grouped-image-update-revert.md)).
+
+The rollback for one of these apps is therefore not a revert alone:
+
+1. Before merging, take the backups its PR note asks for (database first, then
+   volumes).
+2. If it fails after the merge, revert first.
+3. If the old image then cannot start on the migrated data, either restore the
+   database ([cloudnative-pg.md — Restore from Backup](cloudnative-pg.md#restore-from-backup))
+   and the volumes ([k8up.md — Restore](k8up.md#restore)) from step 1's backups, or roll forward
+   to the new version with a fix.
+
+When adding an app that migrates its data one way, add it to both the
+`groupName: null` rule and the "Back up before merging" notes in
+`renovate.json5`.
+
 ### Excluded Paths
 
 The following paths are excluded from Renovate scanning:

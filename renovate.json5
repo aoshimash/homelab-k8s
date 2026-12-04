@@ -213,6 +213,26 @@
       "matchDatasources": ["docker"],
       "groupName": "container images"
     },
+    // Apps that migrate their data one way on first start leave the image
+    // group: each gets its own PR. A grouped PR is rolled back as one revert,
+    // and a revert does not undo a migration that has run. On 2026-12-02 #412
+    // carried four of these apps; paperless-ngx failed its probes, the whole
+    // PR was reverted (#421), and Home Assistant — healthy on the new
+    // version — went down too, because 2026.10 could not read the
+    // `.storage/http` file 2026.11 had rewritten. Separate PRs keep a failure
+    // and its revert to the app that failed. Must come after the rule above
+    // and before the digest rule below, so their digest bumps still group.
+    // Keep this list in step with the "Back up before merging" notes at the end.
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/home-assistant/home-assistant",
+        "ghcr.io/paperless-ngx/paperless-ngx",
+        "outlinewiki/outline",
+        "vikunja/vikunja"
+      ],
+      "groupName": null
+    },
     // Digest bumps get their own group, split from the version bumps above.
     // A digest has no release date, so its age can only be bounded by
     // Renovate's newest commit on the branch, and every re-commit resets that
