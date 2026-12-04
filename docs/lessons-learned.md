@@ -428,6 +428,38 @@ Each entry is structured as:
 - **Source**: PRs #312, #324, and the follow-up switching audiobookshelf and
   immich-server.
 
+### A revert rolls back the image, not the data
+
+- **Lesson**: For an app that migrates its data one way on first start, a
+  revert PR is not a rollback. Plan the rollback before merging as either a
+  revert **plus** restoring the pre-merge backup pair, or a roll-forward fix —
+  and never let such an app share a PR, and so a revert, with anything else.
+- **Why**: On 2026-12-02 the grouped image PR #412 failed on paperless-ngx
+  alone. Reverting the whole PR (#421) put paperless-ngx 3.3.2 and Home
+  Assistant 2026.10 back on data that 3.5.1 and 2026.11 had already
+  migrated, and neither started. Home Assistant had been healthy on the new
+  version; the revert alone took it down. Recovery was rolling both forward
+  again (#422).
+- **How to apply**: Renovate gives each one-way-migrating app its own PR (see
+  [renovate.md](renovate.md#apps-with-one-way-migrations)). If such an app
+  fails after its merge, revert first, then either restore its database and
+  volume from the pre-merge backups, or roll forward if the fix is known.
+- **Source**: [2026-12-02 incident](incidents/2026-12-02-grouped-image-update-revert.md), PRs #412, #421, #422.
+
+### A host-check change applies to kubelet probes too
+
+- **Lesson**: When an app starts validating the `Host` header (Django
+  `ALLOWED_HOSTS` and the like), its HTTP probes break, because kubelet sends
+  the pod IP as the `Host` header and never goes through the ingress.
+- **Why**: paperless-ngx 3.5.0 tightened its `ALLOWED_HOSTS` default. Its
+  release notes said some users may need to adjust the setting; the probes
+  were the users here, got 400, and the liveness probe restarted the
+  container in a loop (#412).
+- **How to apply**: When release notes touch allowed hosts, trusted origins
+  or proxies, check every `httpGet` probe of that app, and set an explicit
+  `httpHeaders` `Host` the app accepts (paperless-ngx: `localhost`).
+- **Source**: [2026-12-02 incident](incidents/2026-12-02-grouped-image-update-revert.md), commit `5184cdb`.
+
 ## The single most valuable takeaway
 
 If you read nothing else, read this:
