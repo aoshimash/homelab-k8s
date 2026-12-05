@@ -18,6 +18,7 @@ the reasons behind it are in that repository (`docs/adr/`).
 | State | Database `index_gateway` on `postgres-cluster` (last air conditioner settings; kept under its old name) |
 | Device names | ConfigMap `home-control-devices` (not secret) |
 | Notifications | ntfy.sh, topic in the Secret |
+| Automation API | Port 8081, `POST /automation/command`, in-cluster only, for Home Assistant (home-control ADR 0020; see `docs/home-assistant.md`). Token in Secret `home-control-automation` |
 | Pod user | 1000 (the image's `node` user), read-only root filesystem |
 
 The Pebble app calls the MCP server from the iPhone itself, not from Pebble's
@@ -58,7 +59,7 @@ operator cannot create the proxy.
 
 ## Secrets
 
-Three SOPS-encrypted Secrets. Create them with the age key at the repository
+Four SOPS-encrypted Secrets. Create them with the age key at the repository
 root (`SOPS_AGE_KEY_FILE=age.agekey`).
 
 ### Database role: `k8s/configs/postgres/secret-index-gateway-db.sops.yaml`
@@ -97,6 +98,12 @@ stringData:
   NTFY_TOPIC: <random>
   DATABASE_URL: postgres://index_gateway:<password above>@postgres-cluster-rw.postgres.svc:5432/index_gateway
 ```
+
+### Automation token: `k8s/apps/home-control/app/secret-home-control-automation.sops.yaml`
+
+`AUTOMATION_TOKEN` (`openssl rand -hex 32`). Home Assistant sends the same token
+from `k8s/apps/home-assistant/app/secret-home-control-token.sops.yaml` as
+`HOME_CONTROL_AUTHORIZATION: Bearer <token>`. Rotate both together.
 
 ### Image pull: `k8s/apps/home-control/app/secret-ghcr-pull.sops.yaml`
 

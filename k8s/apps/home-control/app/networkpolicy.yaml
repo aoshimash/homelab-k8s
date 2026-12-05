@@ -1,7 +1,8 @@
-# Only the Tailscale proxies may reach the gateway. The gateway trusts the
-# X-Forwarded-For header the proxy sets to check the caller's tailnet IP, so no
-# other in-cluster client may be able to send that header. Kubelet probes come
-# from the host, which Cilium allows by default.
+# Only the Tailscale proxies may reach the gateway's port 8080. The gateway trusts
+# the X-Forwarded-For header the proxy sets to check the caller's tailnet IP, so no
+# other in-cluster client may be able to send that header. Home Assistant reaches
+# only port 8081, which serves /automation/command alone (home-control ADR 0020).
+# Kubelet probes come from the host, which Cilium allows by default.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -18,4 +19,12 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home-assistant
+            app: home-assistant
+      toPorts:
+        - ports:
+            - port: "8081"
               protocol: TCP

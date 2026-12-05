@@ -5,6 +5,26 @@ metadata:
   namespace: home-assistant
 data:
   configuration.yaml: |
+    # Home Assistant's standard integrations: mobile_app (the Companion app),
+    # person, zone, sun and the rest. Without it the Companion app cannot register.
+    default_config:
+
+    # Automations are managed in Git (configmap.yaml), not in the UI.
+    automation: !include automations.yaml
+
+    # home-control's in-cluster automation API (home-control ADR 0020). The text is a
+    # command in the same words as the Pebble home gesture, e.g. "リビングの照明を暖色に".
+    # The Authorization header ("Bearer <token>") comes from the home-control-token Secret.
+    rest_command:
+      home_control:
+        url: http://home-control.home-control.svc.cluster.local:8081/automation/command
+        method: post
+        content_type: application/json
+        headers:
+          Authorization: !env_var HOME_CONTROL_AUTHORIZATION
+        payload: '{"text": {{ text | to_json }}}'
+        timeout: 30
+
     # Home Assistant Recorder configuration
     # The db_url uses !env_var to reference DB_URL from environment variable (injected from Secret)
     recorder:

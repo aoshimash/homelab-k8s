@@ -7,4 +7,5 @@ resources:
   - ingress-tailnet.yaml
   - networkpolicy.yaml
   - secret-home-control.sops.yaml
+  - secret-home-control-automation.sops.yaml
   - secret-ghcr-pull.sops.yaml

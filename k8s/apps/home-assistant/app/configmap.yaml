@@ -1,3 +1,7 @@
+# Automations, managed in Git. Home Assistant decides when; home-control runs the
+# command with the same words as the Pebble home gesture (home-control ADR 0020).
+# zone.home counts the people at home, from the Companion app on each phone.
+# See docs/home-assistant.md.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -5,14 +9,32 @@ metadata:
   namespace: home-assistant
 data:
   automations.yaml: |
-    # Sample automation - turn on notification at startup
-    - id: startup_notification
-      alias: "Startup Notification"
-      trigger:
-        - platform: homeassistant
-          event: start
-      action:
-        - service: persistent_notification.create
+    - id: warm_lights_at_sunset_when_home
+      alias: 日の入りに在宅なら照明を暖色にする
+      triggers:
+        - trigger: sun
+          event: sunset
+      conditions:
+        - condition: numeric_state
+          entity_id: zone.home
+          above: 0
+      actions:
+        - action: rest_command.home_control
           data:
-            title: "Home Assistant Started"
-            message: "Home Assistant has started successfully."
+            text: リビングの照明を暖色に
+
+    - id: warm_lights_on_arrival_after_sunset
+      alias: 日の入り後に帰宅したら照明を暖色にする
+      triggers:
+        # zone.home goes from 0 people to 1 or more: the first person came home.
+        - trigger: numeric_state
+          entity_id: zone.home
+          above: 0
+      conditions:
+        # From sunset until midnight; a late-night arrival does not turn the light on.
+        - condition: sun
+          after: sunset
+      actions:
+        - action: rest_command.home_control
+          data:
+            text: リビングの照明を暖色に
