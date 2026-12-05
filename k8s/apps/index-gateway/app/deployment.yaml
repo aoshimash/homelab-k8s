@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: index-gateway
-          image: ghcr.io/aoshimash/index-gateway:sha-c9e2dff@sha256:9002e76e471f8fdadcf1f8c856c693ea63cb2c52e847c97e96b0ec9c5ec03bd5
+          image: ghcr.io/aoshimash/index-gateway:sha-0f5908b@sha256:614b733025884a91fd07f61145738ee3d3f2295884077676117812a53272d65e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

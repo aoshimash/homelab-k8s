@@ -145,6 +145,17 @@ In the Pebble app, add an HTTP MCP server:
 - Transport: Streamable HTTP
 - Authorization header: `Bearer <PEBBLE_TOKEN>`
 
+For an immediate "heard you" notification (index-gateway ADR 0015), also add an
+Index webhook on the same gesture as the Index agent:
+
+- URL: `https://index-gateway.<tailnet>.ts.net/webhook/pebble`
+- Payload: transcription (audio is not used)
+- Header: `Authorization: Bearer <PEBBLE_TOKEN>`
+
+The webhook is sent from the iPhone as soon as the recording is transcribed, while
+the agent is still working. The gateway sends a ntfy notification only when the
+words name a registered device or a Todoist request.
+
 ## Checks
 
 ```bash
