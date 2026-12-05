@@ -145,16 +145,18 @@ In the Pebble app, add an HTTP MCP server:
 - Transport: Streamable HTTP
 - Authorization header: `Bearer <PEBBLE_TOKEN>`
 
-For an immediate "heard you" notification (index-gateway ADR 0015), also add an
-Index webhook on the same gesture as the Index agent:
+Home commands (index-gateway ADR 0017): set **Double click & hold** to "Webhook only"
+and give it the Index webhook:
 
 - URL: `https://index-gateway.<tailnet>.ts.net/webhook/pebble`
 - Payload: transcription (audio is not used)
 - Header: `Authorization: Bearer <PEBBLE_TOKEN>`
 
-The webhook is sent from the iPhone as soon as the recording is transcribed, while
-the agent is still working. The gateway sends a ntfy notification only when the
-words name a registered device or a Todoist request.
+On that gesture (`X-Index-Trigger: double-click-hold`, set by `WEBHOOK_EXECUTE_TRIGGERS`)
+the gateway reads the words as a home command by fixed rules, runs it at once, and sends
+the result, or what it heard and why it was not understood, by ntfy. On any other gesture
+with "Also send to webhook" it only sends a "heard you" notification (ADR 0015).
+Hold & Talk goes to the ChatGPT agent plugin (ADR 0016).
 
 ## Checks
 
