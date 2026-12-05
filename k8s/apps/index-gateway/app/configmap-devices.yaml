@@ -12,6 +12,8 @@ data:
       - name: リビングの照明
         # Two lights, always switched together.
         deviceIds: ["02-202507190029-82724853", "02-202507190043-74069123"]
+        # IR remotes have no colour button; the app scene "暖色" lowers the colour temperature.
+        toneScenes: { warm: 暖色 }
       - name: 寝室の照明
         deviceIds: ["02-202507190049-57428107"]
       - name: フロアライト
