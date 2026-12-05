@@ -21,7 +21,7 @@ spec:
         fsGroup: 1000
       initContainers:
         - name: download-jpn-tessdata
-          image: busybox:1.38@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
           command:
             - wget
             - -O
@@ -109,7 +109,7 @@ spec:
               type: RuntimeDefault
         - name: redis
           # NOTE: redis-alpine entrypoint uses su-exec requiring root
-          image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+          image: redis:8-alpine@sha256:cce4ac3b0869ce89ce9e94fab437f323cf825e1fb66c42d4388f3068b94a46e1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 6379
@@ -143,7 +143,7 @@ spec:
               drop:
                 - ALL
         - name: gotenberg
-          image: gotenberg/gotenberg:8@sha256:f29984bd1e226bf1b93ba90af06000afa8b315853e99d27b9aaa41b93f15c769
+          image: gotenberg/gotenberg:8@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000

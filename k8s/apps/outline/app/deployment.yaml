@@ -100,7 +100,7 @@ spec:
           # NOTE: the entrypoint starts as root, chowns /data and drops to the
           # redis user itself, so runAsNonRoot cannot be set here. Same image
           # as paperless-ngx's sidecar.
-          image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+          image: redis:8-alpine@sha256:cce4ac3b0869ce89ce9e94fab437f323cf825e1fb66c42d4388f3068b94a46e1
           imagePullPolicy: IfNotPresent
           # Loopback only: the official image turns protected mode off at
           # build time, and there is no password, so on the default bind any
