@@ -1,0 +1,27 @@
+# Names spoken to the Index 01 ring, mapped to SwitchBot device IDs.
+# Not secret: device names and IDs are useless without the SwitchBot token.
+# IDs come from GET https://api.switch-bot.com/v1.1/devices (see docs/index-gateway.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: index-gateway-devices
+  namespace: index-gateway
+data:
+  devices.yaml: |
+    lights:
+      - name: リビングの照明
+        # Two lights, always switched together.
+        deviceIds: ["REPLACE-living-light-1", "REPLACE-living-light-2"]
+      - name: 寝室の照明
+        deviceIds: ["REPLACE-bedroom-light"]
+    aircons:
+      - name: リビングのエアコン
+        deviceId: "REPLACE-living-aircon"
+        defaults: { temperature: 26, mode: 冷房, fan: 自動 }
+      - name: 寝室のエアコン
+        deviceId: "REPLACE-bedroom-aircon"
+        defaults: { temperature: 26, mode: 冷房, fan: 自動 }
+    vacuums:
+      - name: 掃除機
+        aliases: [ロボット掃除機]
+        deviceId: "REPLACE-vacuum"

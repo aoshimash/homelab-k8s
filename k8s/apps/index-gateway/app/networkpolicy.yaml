@@ -1,0 +1,21 @@
+# Only the Tailscale proxies may reach the gateway. The gateway trusts the
+# X-Forwarded-For header the proxy sets to check the caller's tailnet IP, so no
+# other in-cluster client may be able to send that header. Kubelet probes come
+# from the host, which Cilium allows by default.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: index-gateway-ingress
+  namespace: index-gateway
+spec:
+  endpointSelector:
+    matchLabels:
+      app: index-gateway
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

@@ -11,3 +11,5 @@ resources:
   - secret-paperless-db.sops.yaml
   - database-outline.yaml
   - secret-outline-db.sops.yaml
+  - database-index-gateway.yaml
+  - secret-index-gateway-db.sops.yaml

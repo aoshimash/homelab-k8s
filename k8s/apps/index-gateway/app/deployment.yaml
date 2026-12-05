@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: index-gateway
+  namespace: index-gateway
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: index-gateway
+  template:
+    metadata:
+      labels:
+        app: index-gateway
+    spec:
+      # The image is private until aoshimash/index-gateway is made public.
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        # The image's `node` user.
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: index-gateway
+          image: ghcr.io/aoshimash/index-gateway:sha-52d0e3f@sha256:909a942ffd2ceeb45687385e4922bb5b399100816ce3f68895a36fb1dab8b7f0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: DEVICES_FILE
+              value: /etc/index-gateway/devices.yaml
+            # /mcp/pebble answers only on the tailnet host (the Funnel host added later must not serve it).
+            - name: PEBBLE_HOSTS
+              value: index-gateway.tail19032f.ts.net
+          # PEBBLE_TOKEN, PEBBLE_ALLOWED_IPS, SWITCHBOT_TOKEN, SWITCHBOT_SECRET,
+          # TODOIST_TOKEN, NTFY_TOPIC, DATABASE_URL
+          envFrom:
+            - secretRef:
+                name: index-gateway
+          volumeMounts:
+            - name: devices
+              mountPath: /etc/index-gateway
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: devices
+          configMap:
+            name: index-gateway-devices
