@@ -145,7 +145,7 @@ and give it the Index webhook:
 
 On that gesture (`X-Index-Trigger: double-click-hold`, set by `WEBHOOK_EXECUTE_TRIGGERS`)
 the server reads the words as a home command by fixed rules, runs it at once, and sends
-the result, or what it heard and why it was not understood, by ntfy. On any other gesture
+nothing more on success (the Pebble app's own notice shows what was heard, ADR 0019). When the words are not understood or the command fails it answers 422, so the Pebble app shows a failure, and sends the reason by ntfy. On any other gesture
 with "Also send to webhook" it only sends a "heard you" notification (ADR 0015).
 Hold & Talk goes to the ChatGPT agent plugin (ADR 0016).
 
