@@ -1,0 +1,35 @@
+# Names spoken to the Index 01 ring, mapped to SwitchBot device IDs.
+# Not secret: device names and IDs are useless without the SwitchBot token.
+# IDs come from GET https://api.switch-bot.com/v1.1/devices (see docs/index-gateway.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: index-gateway-devices
+  namespace: index-gateway
+data:
+  devices.yaml: |
+    lights:
+      - name: リビングの照明
+        # Two lights, always switched together.
+        deviceIds: ["02-202507190029-82724853", "02-202507190043-74069123"]
+      - name: 寝室の照明
+        deviceIds: ["02-202507190049-57428107"]
+      - name: フロアライト
+        deviceIds: ["90E5B10B1D8E"]
+    aircons:
+      - name: リビングのエアコン
+        deviceId: "02-202507190039-20879290"
+        defaults: { temperature: 26, mode: 冷房, fan: 自動 }
+      - name: 寝室のエアコン
+        deviceId: "02-202507190023-12242089"
+        defaults: { temperature: 26, mode: 冷房, fan: 自動 }
+    vacuums:
+      - name: 掃除機
+        aliases: [ロボット掃除機]
+        deviceId: "360TY420703003381"
+    curtains:
+      # Both bedroom curtain motors. Takes effect once the image includes
+      # curtain support (aoshimash/index-gateway#4); older images ignore it.
+      - name: 寝室のカーテン
+        aliases: [カーテン]
+        deviceIds: ["C9FA5C9C9622", "EDEDC9F15A6B"]

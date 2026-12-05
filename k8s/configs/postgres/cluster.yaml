@@ -69,3 +69,9 @@ spec:
         superuser: false
         passwordSecret:
           name: postgres-outline-user
+      - name: index_gateway
+        ensure: present
+        login: true
+        superuser: false
+        passwordSecret:
+          name: postgres-index-gateway-user
