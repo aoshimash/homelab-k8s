@@ -1,44 +1,44 @@
 # Tailnet-only entry for the Pebble app on the user's iPhone. Not internet-facing.
 #
 # - Standalone proxy, not the shared ingress-proxies ProxyGroup: it carries its own
-#   tag, tag:k8s-index-gateway, so the tailnet policy can let only the iPhone reach it
+#   tag, tag:k8s-home-control, so the tailnet policy can let only the iPhone reach it
 #   without restricting the other apps behind the ProxyGroup (tag:k8s). The policy
-#   entries are in docs/index-gateway.md.
-# - Only /mcp/pebble, /webhook/pebble (the Pebble app's Index webhook) and /healthz are
+#   entries are in docs/home-control.md.
+# - Only /mcp, /webhook/index (the Pebble app's Index webhook) and /healthz are
 #   routed; there is no defaultBackend.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: index-gateway
-  namespace: index-gateway
+  name: home-control
+  namespace: home-control
   annotations:
-    tailscale.com/tags: tag:k8s-index-gateway
+    tailscale.com/tags: tag:k8s-home-control
 spec:
   ingressClassName: tailscale
   rules:
     - http:
         paths:
-          - path: /mcp/pebble
+          - path: /mcp
             pathType: Prefix
             backend:
               service:
-                name: index-gateway
+                name: home-control
                 port:
                   number: 8080
-          - path: /webhook/pebble
+          - path: /webhook/index
             pathType: Exact
             backend:
               service:
-                name: index-gateway
+                name: home-control
                 port:
                   number: 8080
           - path: /healthz
             pathType: Exact
             backend:
               service:
-                name: index-gateway
+                name: home-control
                 port:
                   number: 8080
   tls:
     - hosts:
-        - index-gateway
+        - home-control
