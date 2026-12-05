@@ -82,7 +82,7 @@ What this depends on, and what breaks it:
 |------------|---------------|
 | tsidp's tailnet IP (`100.89.177.82`) | It changes only if tsidp's state is lost and the node re-registers ([tsidp.md](tsidp.md#backup-and-recovery)). Update `hostAliases` in `deployment.yaml` to the new IP (`tailscale ip -4 idp`). |
 | The node's `tailscaled` | If it is down, pods cannot reach any tailnet address. Outline keeps serving logged-in users but new logins fail, and a restarting pod fails its OIDC discovery. |
-| Tailnet policy | The back-channel requests arrive at tsidp from the node, whose tailnet identity is `tag:homelab`. Today the allow-all ACL permits it. If that rule is removed, add a grant from `tag:homelab` to `tag:tsidp` on `tcp:443` (see [tsidp.md](tsidp.md#tailnet-policy)). |
+| Tailnet policy | The back-channel requests arrive at tsidp from the node, whose tailnet identity is `tag:homelab`. The tailnet policy has no allow-all rule (removed 2026-12-05), so this depends on the explicit grant from `tag:homelab` to `tag:tsidp` on `tcp:443` (see [tsidp.md](tsidp.md#tailnet-policy)). |
 
 tsidp authenticates the token request by the client secret, not by the calling
 node. Its "tagged nodes not supported" checks apply to the user who signed in
@@ -177,9 +177,9 @@ login only when the provider marks the email as verified. tsidp sends no
 `email_verified` claim, so an invited person could not sign in, and once any
 allowed domain is set, no new user could (`server/commands/userProvisioner.ts`,
 as of v1.11.0). Leave the allowed-domains list empty. The boundary is
-therefore the tailnet policy ([tsidp.md](tsidp.md#tailnet-policy)). With
-today's allow-all rule, every tailnet member can create an Outline account.
-Revisit this before another person joins the tailnet.
+therefore the tailnet policy ([tsidp.md](tsidp.md#tailnet-policy)). Since the
+allow-all rule was removed (2026-12-05), only tailnet admins reach tsidp, so
+only they can create an Outline account.
 
 ## Connecting Claude Code over MCP
 

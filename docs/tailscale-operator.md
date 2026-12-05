@@ -13,6 +13,14 @@ The Tailscale Kubernetes Operator allows you to:
 
 ### Tailscale Admin Console Configuration
 
+> **Tailnet policy is GitOps-managed (since 2026-12-05).** The policy file
+> lives in the private `homelab-k8s-private` repository
+> (`tailscale/policy.hujson`) and is applied by `tailscale/gitops-acl-action`
+> on merge to `main`; admin-console editing is locked. Make the policy changes
+> below there, not under **Access controls**. The policy has no allow-all
+> rule: a new tailnet Ingress is unreachable until its `svc:<name>` is added
+> to the apps grant (and a test) in that file.
+
 Before deploying the operator, you must configure the following in the [Tailscale Admin Console](https://login.tailscale.com/admin):
 
 #### 1. Create ACL Tags
