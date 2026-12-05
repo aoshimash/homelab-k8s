@@ -5,12 +5,12 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: index-gateway-ingress
-  namespace: index-gateway
+  name: home-control-ingress
+  namespace: home-control
 spec:
   endpointSelector:
     matchLabels:
-      app: index-gateway
+      app: home-control
   ingress:
     - fromEndpoints:
         - matchLabels:

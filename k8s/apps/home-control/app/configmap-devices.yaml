@@ -1,11 +1,11 @@
 # Names spoken to the Index 01 ring, mapped to SwitchBot device IDs.
 # Not secret: device names and IDs are useless without the SwitchBot token.
-# IDs come from GET https://api.switch-bot.com/v1.1/devices (see docs/index-gateway.md).
+# IDs come from GET https://api.switch-bot.com/v1.1/devices (see docs/home-control.md).
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: index-gateway-devices
-  namespace: index-gateway
+  name: home-control-devices
+  namespace: home-control
 data:
   devices.yaml: |
     lights:
@@ -35,7 +35,7 @@ data:
         deviceId: "360TY420703003381"
     curtains:
       # Both bedroom curtain motors. Takes effect once the image includes
-      # curtain support (aoshimash/index-gateway#4); older images ignore it.
+      # curtain support (aoshimash/home-control#4); older images ignore it.
       - name: 寝室のカーテン
         aliases: [カーテン]
         deviceIds: ["C9FA5C9C9622", "EDEDC9F15A6B"]

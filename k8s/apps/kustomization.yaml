@@ -6,4 +6,4 @@ resources:
   - vikunja/
   - paperless-ngx/
   - outline/
-  - index-gateway/
+  - home-control/

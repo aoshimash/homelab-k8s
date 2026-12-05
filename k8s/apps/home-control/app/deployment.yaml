@@ -1,8 +1,8 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: index-gateway
-  namespace: index-gateway
+  name: home-control
+  namespace: home-control
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
@@ -11,13 +11,13 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: index-gateway
+      app: home-control
   template:
     metadata:
       labels:
-        app: index-gateway
+        app: home-control
     spec:
-      # The image is private until aoshimash/index-gateway is made public.
+      # The image is private until aoshimash/home-control is made public.
       imagePullSecrets:
         - name: ghcr-pull
       securityContext:
@@ -28,8 +28,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: index-gateway
-          image: ghcr.io/aoshimash/index-gateway:sha-c5e839f@sha256:697ad20e2abef7102c7201689323b73e29fc763fcb5a323d26b99d3c20131aa7
+        - name: home-control
+          image: ghcr.io/aoshimash/home-control:sha-7ea2f6c@sha256:24c14a38e6a2dbe63b6dd2324719b93d99b5534851485576930bac115d37c454
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -37,18 +37,17 @@ spec:
               protocol: TCP
           env:
             - name: DEVICES_FILE
-              value: /etc/index-gateway/devices.yaml
-            # /mcp/pebble answers only on the tailnet host (the Funnel host added later must not serve it).
-            - name: PEBBLE_HOSTS
-              value: index-gateway.tail19032f.ts.net
-          # PEBBLE_TOKEN, PEBBLE_ALLOWED_IPS, SWITCHBOT_TOKEN, SWITCHBOT_SECRET,
-          # TODOIST_TOKEN, NTFY_TOPIC, DATABASE_URL
+              value: /etc/home-control/devices.yaml
+            # /mcp and /webhook/index answer only on the tailnet host.
+            - name: ALLOWED_HOSTS
+              value: home-control.tail19032f.ts.net
+          # AUTH_TOKEN, ALLOWED_IPS, SWITCHBOT_TOKEN, SWITCHBOT_SECRET, NTFY_TOPIC, DATABASE_URL
           envFrom:
             - secretRef:
-                name: index-gateway
+                name: home-control
           volumeMounts:
             - name: devices
-              mountPath: /etc/index-gateway
+              mountPath: /etc/home-control
               readOnly: true
           resources:
             requests:
@@ -80,4 +79,4 @@ spec:
       volumes:
         - name: devices
           configMap:
-            name: index-gateway-devices
+            name: home-control-devices
