@@ -27,3 +27,9 @@ data:
       - name: 掃除機
         aliases: [ロボット掃除機]
         deviceId: "360TY420703003381"
+    curtains:
+      # Both bedroom curtain motors. Takes effect once the image includes
+      # curtain support (aoshimash/index-gateway#4); older images ignore it.
+      - name: 寝室のカーテン
+        aliases: [カーテン]
+        deviceIds: ["C9FA5C9C9622", "EDEDC9F15A6B"]
