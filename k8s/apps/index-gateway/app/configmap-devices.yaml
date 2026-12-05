@@ -11,17 +11,19 @@ data:
     lights:
       - name: リビングの照明
         # Two lights, always switched together.
-        deviceIds: ["REPLACE-living-light-1", "REPLACE-living-light-2"]
+        deviceIds: ["02-202507190029-82724853", "02-202507190043-74069123"]
       - name: 寝室の照明
-        deviceIds: ["REPLACE-bedroom-light"]
+        deviceIds: ["02-202507190049-57428107"]
+      - name: フロアライト
+        deviceIds: ["90E5B10B1D8E"]
     aircons:
       - name: リビングのエアコン
-        deviceId: "REPLACE-living-aircon"
+        deviceId: "02-202507190039-20879290"
         defaults: { temperature: 26, mode: 冷房, fan: 自動 }
       - name: 寝室のエアコン
-        deviceId: "REPLACE-bedroom-aircon"
+        deviceId: "02-202507190023-12242089"
         defaults: { temperature: 26, mode: 冷房, fan: 自動 }
     vacuums:
       - name: 掃除機
         aliases: [ロボット掃除機]
-        deviceId: "REPLACE-vacuum"
+        deviceId: "360TY420703003381"
