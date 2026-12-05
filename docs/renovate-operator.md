@@ -133,8 +133,8 @@ hand.
 
 Funnel needs a standalone proxy: the Tailscale operator supports Funnel only on
 per-Ingress proxies, not on a ProxyGroup (as of v1.104.1). The proxy is tagged
-`tag:k8s-funnel` so that only it may use Funnel. The tailnet policy (edited in
-the Tailscale admin console, not in Git) needs:
+`tag:k8s-funnel` so that only it may use Funnel. The tailnet policy (in
+the private `homelab-k8s-private` repository (`tailscale/policy.hujson`), applied by `tailscale/gitops-acl-action`) needs:
 
 ```jsonc
 {

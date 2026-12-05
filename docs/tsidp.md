@@ -47,10 +47,10 @@ a probe target.
 
 ## Tailnet Policy
 
-The tailnet policy file is edited in the
-[admin console](https://login.tailscale.com/admin/acls), not in Git, so this
-section is the record of what tsidp needs there. Keep it in sync when the
-policy changes.
+Since 2026-12-05 the tailnet policy file lives in
+the private `homelab-k8s-private` repository (`tailscale/policy.hujson`), applied by `tailscale/gitops-acl-action`
+on merge to `main`; admin-console editing is locked. This section is the
+record of what tsidp needs there. Keep it in sync when the policy changes.
 
 ```hujson
 {
@@ -93,19 +93,16 @@ initializes a tailnet with an allow-all policy (any source to any destination),
 and access rules are additive, so with that rule in place every tailnet member
 can sign in.
 
-**Current state (2026-10-20): the allow-all rule is kept deliberately.** The
-tailnet's `acls` still has the default `"src": ["*"]` → `"dst": ["*:*"]` accept
-rule. The existing apps' Ingresses rely on that rule, and the owner chose to
-keep it when the grants above were added. In effect, every tailnet member can
-sign in through tsidp, not only admins. Revisit this before another person
-joins the tailnet: either replace the allow-all rule with specific rules, or
-accept that they can sign in to every app behind tsidp.
+**Current state (2026-12-05): no allow-all rule.** The default
+`"src": ["*"]` → `"dst": ["*:*"]` rule was removed when the policy moved to
+GitOps, so only the grants above reach `tag:tsidp`: tailnet admins can sign
+in, other members cannot. Do not add a broad grant that covers `tag:tsidp`.
 
 A relying party that calls the token and userinfo endpoints from its own
 server needs reach to `tag:tsidp:443` as well. Outline's server does, and its
 requests arrive from the node, whose tailnet identity is `tag:homelab` (see
-[outline.md](outline.md#reaching-tsidp-from-the-pod)). The allow-all rule covers
-it today; without that rule it needs:
+[outline.md](outline.md#reaching-tsidp-from-the-pod)). The policy grants it
+explicitly:
 
 ```hujson
 {
