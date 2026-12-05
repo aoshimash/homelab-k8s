@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: home-control
-          image: ghcr.io/aoshimash/home-control:sha-2ef81cc@sha256:a7b6eccd22a2898035bff02b837e32f8056a26ad75f153576c88b94d1881e25e
+          image: ghcr.io/aoshimash/home-control:sha-460675b@sha256:a743739ff0b91faba6fb33f8dc7dbbc630c7afadca44efa8a5f838e82d05a8be
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
