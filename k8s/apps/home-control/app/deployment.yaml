@@ -35,12 +35,21 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+            - name: automation
+              containerPort: 8081
+              protocol: TCP
           env:
             - name: DEVICES_FILE
               value: /etc/home-control/devices.yaml
             # /mcp and /webhook/index answer only on the tailnet host.
             - name: ALLOWED_HOSTS
               value: home-control.tail19032f.ts.net
+            # Home Assistant's token for POST /automation/command on port 8081 (ADR 0020).
+            - name: AUTOMATION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: home-control-automation
+                  key: AUTOMATION_TOKEN
           # AUTH_TOKEN, ALLOWED_IPS, SWITCHBOT_TOKEN, SWITCHBOT_SECRET, NTFY_TOPIC, DATABASE_URL
           envFrom:
             - secretRef:

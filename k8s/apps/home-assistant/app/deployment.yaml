@@ -48,6 +48,12 @@ spec:
                 secretKeyRef:
                   name: home-assistant-db-url
                   key: DB_URL
+            # Authorization header for rest_command.home_control.
+            - name: HOME_CONTROL_AUTHORIZATION
+              valueFrom:
+                secretKeyRef:
+                  name: home-control-token
+                  key: HOME_CONTROL_AUTHORIZATION
           volumeMounts:
             - name: config
               mountPath: /config
