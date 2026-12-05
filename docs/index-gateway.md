@@ -16,7 +16,7 @@ This deployment is stage 1: the Pebble endpoint only. The OpenAI-facing endpoint
 | Image | `ghcr.io/aoshimash/index-gateway`, pinned `tag@sha256` in `deployment.yaml`. Private for now, pulled with the `ghcr-pull` Secret |
 | URL | `https://index-gateway.<tailnet>.ts.net/mcp/pebble`, tailnet only |
 | Tailnet identity | Standalone Tailscale operator proxy tagged `tag:k8s-index-gateway` (not the shared ProxyGroup) |
-| Who can connect | Requests are accepted only with the bearer token and from the iPhone's tailnet IP (the gateway checks `X-Forwarded-For` against `PEBBLE_ALLOWED_IPS`). The tailnet grant below restricts the network path only once the tailnet has no allow-all rule |
+| Who can connect | Only the user's iPhone: the tailnet policy grants `tag:k8s-index-gateway` to the iPhone alone, and the gateway also requires the bearer token and checks `X-Forwarded-For` against `PEBBLE_ALLOWED_IPS` |
 | State | Database `index_gateway` on `postgres-cluster` (last air conditioner settings) |
 | Device names | ConfigMap `index-gateway-devices` (not secret) |
 | Notifications | ntfy.sh, topic in the Secret |
@@ -30,7 +30,9 @@ fail in the Pebble app and the gateway never sees them.
 
 ## Tailnet Policy
 
-Edited in the Tailscale admin console, not in Git. `100.64.0.10` stands for the
+The tailnet policy is managed by GitOps in the private repository
+`homelab-k8s-private` (`tailscale/policy.hujson`); edits in the admin console are
+locked. The entries index-gateway needs are below. `100.64.0.10` stands for the
 iPhone's tailnet IP.
 
 ```jsonc
@@ -49,16 +51,9 @@ iPhone's tailnet IP.
 }
 ```
 
-Grants only add access; there is no deny rule. While the tailnet policy keeps
-the default allow-all rule (`"src": ["*"], "dst": ["*:*"]`), that rule also
-covers `tag:k8s-index-gateway`, so every tailnet device can reach the proxy and
-the grant above has no effect. Protection then rests on the bearer token and the
-gateway's IP check. Narrowing the network path means replacing the allow-all
-rule with one that lists every other destination (tags, `autogroup:member`,
-`autogroup:internet` for exit nodes, and each `svc:` the operator creates), and
-adding policy `tests` so a missed destination fails on save. Once that is done,
-check that a device other than the iPhone cannot reach
-`https://index-gateway.<tailnet>.ts.net/healthz`.
+Grants only add access; there is no deny rule. The policy has no allow-all rule,
+so only the iPhone reaches the proxy. Check that a device other than the iPhone
+cannot reach `https://index-gateway.<tailnet>.ts.net/healthz`.
 
 The `tagOwners` entry has to exist before Flux applies the Ingress, or the
 operator cannot create the proxy.
