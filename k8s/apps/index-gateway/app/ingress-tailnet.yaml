@@ -4,7 +4,8 @@
 #   tag, tag:k8s-index-gateway, so the tailnet policy can let only the iPhone reach it
 #   without restricting the other apps behind the ProxyGroup (tag:k8s). The policy
 #   entries are in docs/index-gateway.md.
-# - Only /mcp/pebble and /healthz are routed; there is no defaultBackend.
+# - Only /mcp/pebble, /webhook/pebble (the Pebble app's Index webhook) and /healthz are
+#   routed; there is no defaultBackend.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -19,6 +20,13 @@ spec:
         paths:
           - path: /mcp/pebble
             pathType: Prefix
+            backend:
+              service:
+                name: index-gateway
+                port:
+                  number: 8080
+          - path: /webhook/pebble
+            pathType: Exact
             backend:
               service:
                 name: index-gateway
