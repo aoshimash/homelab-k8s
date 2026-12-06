@@ -38,3 +38,82 @@ data:
         - action: rest_command.home_control
           data:
             text: リビングの照明を暖色に
+
+    - id: away_mode_on_leaving
+      alias: 全員が外出したら照明とエアコンを消して掃除機をかける
+      mode: single
+      triggers:
+        # Nobody has been home for 3 minutes. The wait keeps a GPS jump at home from
+        # starting the vacuum.
+        - trigger: numeric_state
+          entity_id: zone.home
+          below: 1
+          for: "00:03:00"
+      actions:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.away_mode
+        # One call per appliance, so one failure does not stop the rest.
+        # home-control reports a failed command by ntfy.
+        - action: rest_command.home_control
+          continue_on_error: true
+          data:
+            text: 電気を全部消して
+        - action: rest_command.home_control
+          continue_on_error: true
+          data:
+            text: エアコンを全部消して
+        - action: rest_command.home_control
+          continue_on_error: true
+          data:
+            text: 掃除機をかけて
+
+    - id: welcome_home_when_near
+      alias: 外出後に自宅の近くに戻ったら掃除機を戻して照明とエアコンをつける
+      mode: single
+      triggers:
+        # Someone entered zone.near_home (about 1 km around home, configuration.yaml).
+        - trigger: numeric_state
+          entity_id: zone.near_home
+          above: 0
+        # Or reached home without a report from zone.near_home: a fast drive, or a
+        # short walk that never left zone.near_home.
+        - trigger: numeric_state
+          entity_id: zone.home
+          above: 0
+      conditions:
+        # Only after away_mode_on_leaving. On the way out a person passes from zone.home
+        # into zone.near_home before away mode is on, so leaving does not fire this.
+        - condition: state
+          entity_id: input_boolean.away_mode
+          state: "on"
+      actions:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.away_mode
+        - action: rest_command.home_control
+          continue_on_error: true
+          data:
+            text: 掃除機を戻して
+        # The air conditioner resumes its last settings (mode and temperature), so it
+        # follows the season without a fixed mode here.
+        - action: rest_command.home_control
+          continue_on_error: true
+          data:
+            text: リビングのエアコンをつけて
+        - choose:
+            # After dark, the warm preset (which also turns the lights on).
+            - conditions:
+                - condition: state
+                  entity_id: sun.sun
+                  state: below_horizon
+              sequence:
+                - action: rest_command.home_control
+                  continue_on_error: true
+                  data:
+                    text: リビングの照明を暖色に
+          default:
+            - action: rest_command.home_control
+              continue_on_error: true
+              data:
+                text: リビングの照明をつけて
