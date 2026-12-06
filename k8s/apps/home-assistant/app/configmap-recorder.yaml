@@ -12,6 +12,25 @@ data:
     # Automations are managed in Git (configmap.yaml), not in the UI.
     automation: !include automations.yaml
 
+    # A wider zone around home, for "almost home" automations. The Companion app watches every
+    # zone as a geofence, so entering it is reported promptly. The person's state stays "home"
+    # inside zone.home (the smaller zone wins), so zone.near_home only counts people nearby but
+    # not yet home. The coordinates are those of the home location, from the SOPS Secret
+    # home-assistant-location, so that they are not written in this public repository.
+    zone:
+      - name: Near Home
+        latitude: !env_var HOME_LATITUDE
+        longitude: !env_var HOME_LONGITUDE
+        radius: 1000
+        icon: mdi:home-import-outline
+
+    # On while everyone is out: set by away_mode_on_leaving, cleared by
+    # welcome_home_when_near, so the welcome runs once per outing.
+    input_boolean:
+      away_mode:
+        name: 外出中
+        icon: mdi:home-export-outline
+
     # home-control's in-cluster automation API (home-control ADR 0020). The text is a
     # command in the same words as the Pebble home gesture, e.g. "リビングの照明を暖色に".
     # The Authorization header ("Bearer <token>") comes from the home-control-token Secret.
