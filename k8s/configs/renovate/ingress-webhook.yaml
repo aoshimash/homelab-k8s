@@ -1,5 +1,6 @@
-# The cluster's only internet-facing entry point: GitHub App webhook
-# deliveries to the renovate-operator. Everything else stays tailnet-only.
+# Internet-facing entry point (Tailscale Funnel): GitHub App webhook
+# deliveries to the renovate-operator. Outline (k8s/apps/outline/gateway/) is the
+# other Funnel host; everything else stays tailnet-only.
 #
 # - Funnel works only on a standalone (per-Ingress) proxy, not on the shared
 #   ingress-proxies ProxyGroup: the operator's ProxyGroup Ingress code has no

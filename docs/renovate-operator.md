@@ -24,7 +24,7 @@ repository is in [renovate.md](renovate.md).
 | Jobs | `githubappinstallationsets.renovate-operator.mogenius.com` `personal` generates one `RenovateJob` per installation from the template `installation-defaults` |
 | Renovate image | `ghcr.io/renovatebot/renovate`, `tag@sha256` in `k8s/configs/renovate/renovatejobtemplate.yaml` |
 | Schedule | Hourly (`H * * * *`, UTC, a per-job minute), plus GitHub webhooks |
-| Webhook | `https://renovate-webhook.<tailnet>.ts.net/webhook/v1/github`, the cluster's only internet-facing endpoint (Tailscale Funnel) |
+| Webhook | `https://renovate-webhook.<tailnet>.ts.net/webhook/v1/github`, internet-facing through Tailscale Funnel (as are Outline's MCP and OAuth endpoints, docs/outline.md) |
 | Finished Jobs | Kept for a day (`config.jobTTLSecondsAfterFinished`), then garbage-collected. Their pod logs stay in Grafana Cloud Loki (Alloy ships every pod's log) |
 | Alerts | `RenovateRunFailed` and its guard `RenovateOperatorMetricsAbsent` (`k8s/infrastructure/grafana-alloy/prometheusrule-renovate.yaml`) |
 | Valkey / S3 | Not used. The operator stores no run logs itself; the Job pod logs (and their copy in Loki) are the record |

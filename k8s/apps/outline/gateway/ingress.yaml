@@ -1,0 +1,32 @@
+# Outline's only entry point, from the tailnet and (through Funnel) from the
+# internet. The internet side is narrowed to the MCP and OAuth machine
+# endpoints by the nginx gateway behind it (nginx.conf), so that cloud MCP
+# clients such as Claude Duet and OpenAI Dots can connect.
+#
+# - Same hostname as before (`outline`): Outline's URL, the tsidp redirect URI
+#   and every MCP client's configured URL stay valid, and Outline's OAuth
+#   metadata (built from URL) is reachable from the internet.
+# - Standalone proxy, not the ingress-proxies ProxyGroup: the operator supports
+#   Funnel only on per-Ingress proxies (tailscale/tailscale v1.104.1,
+#   cmd/k8s-operator), and Funnel works only per host, not per path.
+# - Own tag, tag:k8s-outline, so the tailnet policy grants the "funnel" node
+#   attribute and member access to this proxy alone. Policy entries are in
+#   docs/outline.md.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: outline
+  namespace: outline
+  annotations:
+    tailscale.com/funnel: "true"
+    tailscale.com/tags: tag:k8s-outline
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: outline-gateway
+      port:
+        number: 8080
+  tls:
+    - hosts:
+        - outline

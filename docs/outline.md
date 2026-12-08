@@ -4,9 +4,12 @@
 and documents, introduced by
 [#378](https://github.com/aoshimash/homelab-k8s/issues/378) as part of
 [#376](https://github.com/aoshimash/homelab-k8s/issues/376). People use it in
-the browser; Claude Code on a tailnet device reads and writes it through
-Outline's built-in MCP endpoint. It is reachable only on the tailnet, and login
-is through [tsidp](tsidp.md).
+the browser; Claude Code on a tailnet device, and the cloud agents Claude Duet
+and OpenAI Dots, read and write it through Outline's built-in MCP endpoint.
+The app is reachable only on the tailnet, and login is through
+[tsidp](tsidp.md). Only the MCP and OAuth machine endpoints are also reachable
+from the internet, through Tailscale Funnel (see
+[Internet exposure](#internet-exposure-for-cloud-mcp-clients)).
 
 ## Current Configuration
 
@@ -14,8 +17,9 @@ is through [tsidp](tsidp.md).
 |------|-------|
 | Manifests | `k8s/apps/outline/` |
 | Image | `outlinewiki/outline`, pinned `tag@sha256` in `deployment.yaml` |
-| URL | `https://outline.tail19032f.ts.net` (Tailscale ProxyGroup Ingress) |
-| MCP endpoint | `https://outline.tail19032f.ts.net/mcp` |
+| URL | `https://outline.tail19032f.ts.net` (standalone Tailscale Ingress with Funnel, tag `tag:k8s-outline`) |
+| MCP endpoint | `https://outline.tail19032f.ts.net/mcp` (tailnet and internet) |
+| Gateway | `outline-gateway` (nginx) in `k8s/apps/outline/gateway/`, filters internet requests |
 | Login | OIDC via tsidp (`https://idp.tail19032f.ts.net`) |
 | Database | `outline` on the shared CloudNativePG cluster, role `outline` |
 | Attachments | `FILE_STORAGE=local`, `/var/lib/outline/data` on PVC `outline-data` (local-path), K8up-backed |
@@ -39,11 +43,13 @@ rather than a known incompatibility.
 ### Access flow
 
 ```
-Browser / Claude Code (tailnet device)
-  → ingress-proxies (ProxyGroup, TLS) → Service outline:3000 → Pod
+Browser / Claude Code (tailnet device) ─┐
+Claude Duet / OpenAI Dots (internet,    ├→ standalone proxy `outline` (TLS, Funnel)
+  through Tailscale Funnel)            ─┘   → Service outline-gateway:8080 (nginx)
+                                             → Service outline:3000 → Pod
 ```
 
-TLS ends at the ProxyGroup, which forwards plain HTTP, so `FORCE_HTTPS` is
+TLS ends at the Tailscale proxy, which forwards plain HTTP, so `FORCE_HTTPS` is
 `false`. Leaving it at Outline's default `true` would also redirect the
 kubelet's HTTP probes.
 
@@ -149,9 +155,9 @@ kubectl get databases.postgresql.cnpg.io -n postgres postgres-cluster-outline
 `OIDC endpoints mounted after discovery` means the pod reached tsidp. Then open
 `https://outline.tail19032f.ts.net` from a tailnet device.
 
-If the hostname does not come up, check the Tailscale `autoApprovers` first
-([lessons-learned.md](lessons-learned.md), the Trilium entry): the ProxyGroup
-replica that advertises the new VIP Service is tagged `tag:k8s`.
+If the hostname does not come up, check that the tailnet policy has
+`tag:k8s-outline` in `tagOwners` (owned by `tag:k8s-operator`); the operator
+cannot create the proxy device without it.
 
 ## Login
 
@@ -181,11 +187,118 @@ therefore the tailnet policy ([tsidp.md](tsidp.md#tailnet-policy)). Since the
 allow-all rule was removed (2026-12-05), only tailnet admins reach tsidp, so
 only they can create an Outline account.
 
+## Internet Exposure for Cloud MCP Clients
+
+Claude Duet (and other claude.ai custom connectors) and OpenAI Dots connect to
+an MCP server from their vendor's cloud, not from the person's device, so a
+tailnet-only host is out of their reach. They use remote MCP with OAuth:
+the client fetches `/.well-known/oauth-protected-resource/mcp` and
+`/.well-known/oauth-authorization-server`, registers itself at
+`/oauth/register`, sends the person's browser to `/oauth/authorize`, then
+exchanges the code at `/oauth/token` and calls `/mcp` with the token.
+
+Outline builds all of these URLs from `URL` (`OAuthHelper.getIssuer`, as of
+v1.11.0), so they must be reachable on the same hostname. Funnel therefore
+publishes the `outline` host itself, and the nginx gateway decides per request:
+
+| Request arrives | What is served |
+|-----------------|----------------|
+| Over the tailnet | Everything, as before |
+| Over Funnel (internet) | Only `/mcp`, `/mcp/…`, `/.well-known/oauth-*`, `/oauth/token`, `/oauth/revoke`, `/oauth/register` and `/oauth/register/…`. Anything else returns 404; these paths are rate-limited per client address (10 r/s, burst 40) |
+
+The gateway tells the two apart by `Tailscale-Funnel-Request: ?1`, which the
+Tailscale proxy sets on Funnel requests and strips from any client that sends
+it itself (`ipn/ipnlocal/serve.go`, `addTailscaleIdentityHeaders`, as of
+v1.104.1). Only the proxy and other pods can reach the gateway Service, and
+other pods can reach Outline directly anyway.
+
+**What stays tailnet-only.** The UI, `/api/*`, the login routes and the consent
+page `/oauth/authorize`. The person approves a client in their own browser on
+a tailnet device: MagicDNS resolves the host to its tailnet address there, so
+the request does not pass Funnel. Signing in also needs tsidp, which is
+tailnet-only. With Tailscale switched off on the phone or Mac, the consent page
+returns 404.
+
+**What an internet caller can do without a token.** Read the OAuth discovery
+documents and register a client. Registration is rate-limited by Outline
+(5 per hour; Outline sees every request as coming from the gateway, so the
+limit is shared). A registered client gets no access until the person
+approves it on the consent page. `/mcp` and `/oauth/token` require a token or
+a code issued after that approval.
+
+**Why a standalone proxy.** The Tailscale operator supports Funnel only on
+per-Ingress proxies, not on a ProxyGroup (as of v1.104.1), and Funnel applies
+to a whole host, not to paths. The proxy is tagged `tag:k8s-outline`, so the
+tailnet policy (`tailscale/policy.hujson` in the private repository) grants
+Funnel and member access to it alone:
+
+```jsonc
+{
+  "tagOwners": { "tag:k8s-outline": ["tag:k8s-operator"] },
+  "grants": [
+    { "src": ["autogroup:member"], "dst": ["tag:k8s-outline"], "ip": ["tcp:443"] }
+  ],
+  "nodeAttrs": [
+    { "target": ["tag:k8s-outline"], "attr": ["funnel"] }
+  ]
+}
+```
+
+The policy change must be applied before the Ingress is created, or the
+operator cannot create a device with that tag.
+
+### Moving from the ProxyGroup (one-time)
+
+Until 2026-12, Outline was a VIP Service `svc:outline` on the ingress-proxies
+ProxyGroup. The change that introduced the gateway deletes that Ingress and
+creates the standalone one with the same hostname. After Flux applies it:
+
+```bash
+kubectl -n outline get ingress outline     # ADDRESS outline.tail19032f.ts.net
+kubectl -n tailscale get statefulsets      # a ts-outline-* proxy is Ready
+```
+
+If the address is `outline-1.…`, the new device registered before the
+operator removed `svc:outline`. Delete `svc:outline` in the admin console
+(Services) if it is still there, then delete the proxy's state Secret and pod
+so it registers again as `outline`.
+
+Then check from a device off the tailnet (a phone with Tailscale off):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://outline.tail19032f.ts.net/                                   # 404
+curl -s https://outline.tail19032f.ts.net/.well-known/oauth-protected-resource/mcp                            # JSON
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://outline.tail19032f.ts.net/mcp                        # 401
+```
+
+Afterwards `svc:outline` can be removed from the tailnet policy's grants and
+tests.
+
+### Connecting Claude Duet
+
+Duet uses the account's Claude connectors. In claude.ai, **Settings →
+Connectors → Add custom connector**, URL
+`https://outline.tail19032f.ts.net/mcp`, no client ID or secret (dynamic
+registration). Choose **Connect** with Tailscale on: the Outline consent page
+opens, signs in through tsidp if needed, and returns to Claude. Duet, the
+claude.ai chat and Cowork can then use the connector.
+
+### Connecting OpenAI Dots
+
+Add a custom connector (MCP server) in ChatGPT with the same URL and OAuth
+authentication, and approve it on the Outline consent page with Tailscale on.
+The dot uses the account's connectors.
+
+### Revoking a cloud client
+
+Revoke it under **Settings → Account → API & Access → Application access**. To
+close the internet side entirely, remove the `tailscale.com/funnel` annotation
+from `k8s/apps/outline/gateway/ingress.yaml`; the host stays on the tailnet.
+
 ## Connecting Claude Code over MCP
 
-Only clients running on a tailnet device can use the endpoint. Claude's custom
-connectors (claude.ai, Claude Desktop, Cowork, mobile) connect from
-Anthropic's cloud and cannot reach a tailnet-only host (#376, Background).
+Claude Code on a tailnet device connects over the tailnet; it does not use
+Funnel.
 
 MCP is on by default for a workspace. The switch is **Settings → Workspace →
 AI → MCP server**.
