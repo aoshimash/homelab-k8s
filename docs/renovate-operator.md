@@ -22,7 +22,7 @@ repository is in [renovate.md](renovate.md).
 | Access control | Off (`authorization.enabled: false`): anyone who signs in through tsidp has full access |
 | GitHub identity | A private GitHub App owned by the personal account. App ID and private key in `k8s/configs/renovate/secret-github-app.sops.yaml` |
 | Jobs | `githubappinstallationsets.renovate-operator.mogenius.com` `personal` generates one `RenovateJob` per installation from the template `installation-defaults` |
-| Renovate image | `ghcr.io/renovatebot/renovate`, `tag@sha256` in `k8s/configs/renovate/renovatejobtemplate.yaml` |
+| Renovate image | `renovate/renovate` (Docker Hub), `tag@sha256` in `k8s/configs/renovate/renovatejobtemplate.yaml` |
 | Schedule | Hourly (`H * * * *`, UTC, a per-job minute), plus GitHub webhooks |
 | Webhook | `https://renovate-webhook.<tailnet>.ts.net/webhook/v1/github`, the cluster's only internet-facing endpoint (Tailscale Funnel) |
 | Finished Jobs | Kept for a day (`config.jobTTLSecondsAfterFinished`), then garbage-collected. Their pod logs stay in Grafana Cloud Loki (Alloy ships every pod's log) |

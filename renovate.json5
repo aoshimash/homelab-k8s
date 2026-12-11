@@ -174,8 +174,16 @@
     // check off for them is what timestamp-optional already amounted to (nothing
     // to age against, so proceed) — but timestamp-optional logs a WARN on every
     // run, which the Mend dashboard shows permanently as "Repository problems".
-    // docker.io, github-tags and Helm charts are unaffected and keep the full
-    // 3-day window.
+    // docker.io, github-tags and HTTP Helm repositories are unaffected and keep
+    // the full 3-day window; OCI charts served from ghcr.io fall under this rule.
+    //
+    // The cost is that a ghcr.io release is proposed as soon as it is published:
+    // #442 (paperless-ngx 3.6.0) opened 6 hours after its release, #415 (renovate
+    // 45) and #416 (renovate-operator 7.0.0) under 2 days after. So any image
+    // that is also published to Docker Hub is referenced there instead — Docker
+    // Hub is the only registry Renovate 44 reads a release timestamp from
+    // (`tag_last_pushed`). Only images with no Docker Hub copy of the same tag
+    // stay on ghcr.io (tsidp, actions-runner, home-control, OCI charts).
     {
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/**"],
@@ -226,8 +234,8 @@
     {
       "matchDatasources": ["docker"],
       "matchPackageNames": [
-        "ghcr.io/home-assistant/home-assistant",
-        "ghcr.io/paperless-ngx/paperless-ngx",
+        "homeassistant/home-assistant",
+        "paperlessngx/paperless-ngx",
         "outlinewiki/outline",
         "vikunja/vikunja"
       ],
@@ -290,7 +298,7 @@
       ]
     },
     {
-      "matchPackageNames": ["ghcr.io/paperless-ngx/paperless-ngx"],
+      "matchPackageNames": ["paperlessngx/paperless-ngx"],
       "prBodyNotes": [
         "**Back up before merging** — `paperless-ngx` runs Django migrations against the `paperless` database one way on first start, and may rewrite document metadata (3.0.0 recomputed every checksum as SHA-256).",
         "Back up both halves before merging, and pair them correctly: the database via [docs/cloudnative-pg.md — Create Manual Backup](https://github.com/aoshimash/homelab-k8s/blob/main/docs/cloudnative-pg.md#create-manual-backup) (kept 7 days), and the `paperless-data` / `paperless-media` volumes via [docs/k8up.md — Trigger an on-demand backup](https://github.com/aoshimash/homelab-k8s/blob/main/docs/k8up.md#trigger-an-on-demand-backup). A restore must not pair a database backup newer than the volume backup — see [Backup Configuration Notes](https://github.com/aoshimash/homelab-k8s/blob/main/docs/cloudnative-pg.md#backup-configuration-notes)."
@@ -304,7 +312,7 @@
       ]
     },
     {
-      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant"],
+      "matchPackageNames": ["homeassistant/home-assistant"],
       "prBodyNotes": [
         "**Back up before merging** — Home Assistant migrates the recorder schema in the `homeassistant` database one way. Because the tag is CalVer, Renovate reports a new year as a major and a new month as a minor: both run recorder migrations, so this note applies to either.",
         "Back up the database via [docs/cloudnative-pg.md — Create Manual Backup](https://github.com/aoshimash/homelab-k8s/blob/main/docs/cloudnative-pg.md#create-manual-backup) (kept 7 days) and the `home-assistant-config` volume — which holds `.storage`, i.e. every UI-configured integration — via [docs/k8up.md — Trigger an on-demand backup](https://github.com/aoshimash/homelab-k8s/blob/main/docs/k8up.md#trigger-an-on-demand-backup).",
