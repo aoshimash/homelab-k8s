@@ -109,7 +109,7 @@ spec:
               type: RuntimeDefault
         - name: redis
           # NOTE: redis-alpine entrypoint uses su-exec requiring root
-          image: redis:8-alpine@sha256:cce4ac3b0869ce89ce9e94fab437f323cf825e1fb66c42d4388f3068b94a46e1
+          image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 6379
