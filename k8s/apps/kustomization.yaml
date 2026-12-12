@@ -7,3 +7,4 @@ resources:
   - paperless-ngx/
   - outline/
   - home-control/
+  - document-ingest/

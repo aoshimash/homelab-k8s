@@ -1,0 +1,87 @@
+# One-off verification that the document-ingest job can run in the cluster
+# instead of on the owner's Mac. Suspended: it never runs on its schedule.
+# Run it by hand with
+#   kubectl -n document-ingest create job --from=cronjob/drive-ingest-verify verify-$(date +%s)
+# See docs/document-ingest-in-cluster.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drive-ingest-verify
+  namespace: document-ingest
+spec:
+  suspend: true
+  schedule: "17 4 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: drive-ingest-verify
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The image's `node` user.
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: verify
+              image: docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/verify.sh"]
+              env:
+                # Installed from npm at run time, for this verification only;
+                # Renovate does not track it.
+                - name: CLAUDE_CODE_VERSION
+                  value: "2.1.332"
+                - name: DISABLE_AUTOUPDATER
+                  value: "1"
+                - name: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
+                  value: "1"
+              # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN,
+              # DRIVE_INBOX_FOLDER_ID, CLAUDE_CODE_OAUTH_TOKEN
+              envFrom:
+                - secretRef:
+                    name: document-ingest
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          volumes:
+            - name: scripts
+              configMap:
+                name: drive-ingest-verify
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
