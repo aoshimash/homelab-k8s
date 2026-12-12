@@ -9,7 +9,7 @@ the move depends on.
 
 | Check | What it proves | Why it is in doubt |
 |-------|----------------|--------------------|
-| `google-token`, `drive-list` | A stored Google refresh token keeps working, and the Drive API can list `ai_managed/inbox` | Refresh tokens of OAuth apps in "Testing" status expire after 7 days |
+| `google-token`, `drive-list` | A stored Google refresh token keeps working, and the Drive API can list `ai_managed/inbox` | Refresh tokens of External OAuth apps in "Testing" status expire after 7 days; Personal mode is documented as exempt, which this confirms |
 | `drive-download` | A PDF can be downloaded whole through the Drive API | The Mac was needed only because Claude's Drive connector cannot return a usable PDF ([document-ingest.md](document-ingest.md#why-pdfs-are-read-from-the-synced-copy)) |
 | `claude-auth`, `claude-pdf` | Claude Code runs headless on the subscription with a `claude setup-token` token, and reads a PDF without the Mac | Open Claude Code issues report `401 Invalid bearer token` for setup-token tokens in `claude -p` |
 
@@ -33,15 +33,28 @@ cluster.
 
 In the Google Cloud console, with the owner's Google account:
 
-1. Create the project `homelab-knowledge-base` (one project per system, see
-   [ADR 0001](adr/0001-google-cloud-project-per-system.md)) and enable the
-   **Google Drive API**.
-2. Configure the OAuth consent screen: user type **External**, add the scope
-   `https://www.googleapis.com/auth/drive`, and set the publishing status to
-   **In production**. In "Testing" status the refresh token expires after 7 days.
-   The app stays unverified, so Google shows an "unverified app" warning on the
-   consent page; the owner is the only user.
-3. Create an OAuth client ID of type **Desktop app**.
+1. Open the [Personal mode onboarding page](https://console.cloud.google.com/auth/overview/personal)
+   and choose to create a new project, application type **Desktop app**, client name
+   `document-ingest`. Leave "Use this client for an AI-powered agent" off: the job
+   calls the Drive API directly. Continue, and keep the dialog with the client ID and
+   secret open until step 2 is done; the secret is not shown again.
+2. Google names the project `personal-mode-app` and generates its ID. Change the
+   display name to `homelab-knowledge-base` (one project per system, see
+   [ADR 0001](adr/0001-google-cloud-project-per-system.md)) and enable the Drive API:
+
+   ```bash
+   gcloud projects update <project ID> --name=homelab-knowledge-base
+   gcloud services enable drive.googleapis.com --project=<project ID>
+   ```
+
+Personal mode is used because only the owner's account needs access. It needs no
+app verification, and the 7-day expiry of test users' tokens does not apply to it
+([Manage App Audience](https://support.google.com/cloud/answer/15549945)). An
+**External** app would have to be published to avoid that expiry, and Google requires
+a home page, privacy policy and terms of service link for that
+([Manage OAuth App Branding](https://support.google.com/cloud/answer/15549049)).
+The choice is permanent: a project cannot be switched to or from Personal mode
+([Get started](https://support.google.com/cloud/answer/15544987)).
 
 The full `drive` scope is needed: `drive.file` covers only files the app created,
 and the inbox holds files uploaded by ScanSnap.
@@ -173,7 +186,7 @@ RESULT: all checks passed
 | Failure | Meaning |
 |---------|---------|
 | `FAIL config: X is not set` | The secret still holds `REPLACE_ME` for X |
-| `FAIL google-token: HTTP 400 invalid_grant` | Refresh token expired or revoked. If it worked a week ago, the app is still in "Testing" |
+| `FAIL google-token: HTTP 400 invalid_grant` | Refresh token expired or revoked. If it worked a week ago, the 7-day expiry applies after all; check that the project's audience is Personal |
 | `FAIL google-token: HTTP 401 invalid_client` | Client ID or secret is wrong |
 | `FAIL drive-list: HTTP 404` | Wrong inbox folder ID, or the token's account cannot see it |
 | `FAIL claude-auth: ...` | The setup-token token does not work headless; the message is the CLI's own |
@@ -193,5 +206,5 @@ Renovate does not track that version.
 When both runs pass, the ingest job is ported into this namespace as a real
 CronJob, with an image that has Claude Code and poppler built in. If
 `claude-auth` fails, the fallback is an Anthropic API key (usage-billed). If the
-Google token expires despite "In production", Drive access has to be reconsidered
+Google token expires despite Personal mode, Drive access has to be reconsidered
 before porting.
