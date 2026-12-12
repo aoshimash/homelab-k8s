@@ -33,7 +33,9 @@ cluster.
 
 In the Google Cloud console, with the owner's Google account:
 
-1. Create a project (e.g. `homelab-document-ingest`) and enable the **Google Drive API**.
+1. Create the project `homelab-knowledge-base` (one project per system, see
+   [ADR 0001](adr/0001-google-cloud-project-per-system.md)) and enable the
+   **Google Drive API**.
 2. Configure the OAuth consent screen: user type **External**, add the scope
    `https://www.googleapis.com/auth/drive`, and set the publishing status to
    **In production**. In "Testing" status the refresh token expires after 7 days.
