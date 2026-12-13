@@ -204,7 +204,8 @@ Renovate does not track that version.
 ## After the verification
 
 When both runs pass, the ingest job is ported into this namespace as a real
-CronJob, with an image that has Claude Code and poppler built in. If
+CronJob, with an image that has Claude Code and poppler built in: see
+[document-ingest-cluster-job.md](document-ingest-cluster-job.md). If
 `claude-auth` fails, the fallback is an Anthropic API key (usage-billed). If the
 Google token expires despite Personal mode, Drive access has to be reconsidered
 before porting.

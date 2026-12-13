@@ -2,7 +2,10 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "helpers:pinGitHubActionDigests",
+    // Updates ARG versions marked with a "# renovate:" comment in Dockerfiles
+    // (images/document-ingest pins Claude Code this way).
+    "customManagers:dockerfileVersions"
   ],
 
   // Friday-afternoon cadence — PRs are open before the weekly 19:00 JST merge session picks them up.

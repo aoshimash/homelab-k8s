@@ -4,4 +4,15 @@ resources:
   - namespace.yaml
   - configmap-verify.yaml
   - cronjob-verify.yaml
+  - cronjob-ingest.yaml
   - secret-document-ingest.sops.yaml
+  - secret-document-ingest-git.sops.yaml
+# The ingest job's script, prompt and GitHub's SSH host key. The generated
+# name carries a content hash, so the CronJob picks up every change.
+configMapGenerator:
+  - name: document-ingest
+    namespace: document-ingest
+    files:
+      - ingest/ingest.py
+      - ingest/prompt.md
+      - ingest/known_hosts
