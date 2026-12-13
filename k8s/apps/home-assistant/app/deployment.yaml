@@ -54,6 +54,17 @@ spec:
                 secretKeyRef:
                   name: home-control-token
                   key: HOME_CONTROL_AUTHORIZATION
+            # Centre of zone.near_home (configuration.yaml).
+            - name: HOME_LATITUDE
+              valueFrom:
+                secretKeyRef:
+                  name: home-assistant-location
+                  key: HOME_LATITUDE
+            - name: HOME_LONGITUDE
+              valueFrom:
+                secretKeyRef:
+                  name: home-assistant-location
+                  key: HOME_LONGITUDE
           volumeMounts:
             - name: config
               mountPath: /config

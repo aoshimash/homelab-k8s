@@ -14,6 +14,7 @@ itself (home-control ADR 0013). The split is home-control ADR 0020.
 | `configuration.yaml` | ConfigMap `home-assistant-recorder-config` (`configmap-recorder.yaml`) |
 | Automations | ConfigMap `home-assistant-automations` (`configmap.yaml`), mounted read-only as `automations.yaml` |
 | Presence | Home Assistant Companion app on the phone; `zone.home` counts the people at home |
+| Home location for `zone.near_home` | Secret `home-assistant-location` (`secret-location.sops.yaml`), env `HOME_LATITUDE` / `HOME_LONGITUDE` |
 | Calls to home-control | `rest_command.home_control` → `http://home-control.home-control.svc.cluster.local:8081/automation/command` |
 | Token | Secret `home-control-token` (`HOME_CONTROL_AUTHORIZATION`, `Bearer <token>`), same token as home-control's `home-control-automation` |
 | State | Recorder in `postgres-cluster`; UI settings in `.storage` on the `home-assistant-config` volume (K8up backup) |
@@ -62,6 +63,26 @@ Reloader restarts Home Assistant when the ConfigMap changes.
 |----|------|
 | `warm_lights_at_sunset_when_home` | At sunset, if someone is home, リビングの照明を暖色に |
 | `warm_lights_on_arrival_after_sunset` | When the first person comes home between sunset and midnight, リビングの照明を暖色に |
+| `away_mode_on_leaving` | When nobody has been home for 3 minutes: turn `input_boolean.away_mode` on, then 電気を全部消して, エアコンを全部消して, 掃除機をかけて |
+| `welcome_home_when_near` | While `away_mode` is on, when someone enters `zone.near_home` (or reaches home first): turn `away_mode` off, then 掃除機を戻して, リビングのエアコンをつけて, and リビングの照明をつけて (暖色に after dark) |
+
+### Leaving and coming home
+
+`zone.near_home` ("Near Home") is a 1 km zone around the home location, defined in
+`configuration.yaml`. Its centre comes from the SOPS Secret `home-assistant-location`
+(`HOME_LATITUDE`, `HOME_LONGITUDE`), so that the home location stays out of this public
+repository. Three decimal places (about 100 m) are enough. The Companion app registers
+every zone as a geofence, so entering it is reported even when the app is in the
+background. Inside `zone.home` a person's state is `home` (the smaller zone wins), so
+`zone.near_home` counts only people nearby who are not home yet. To change how early
+the welcome runs, change `radius`.
+
+`input_boolean.away_mode` makes the welcome run once per outing and never on the way
+out: leaving passes through `zone.near_home` before `away_mode` is on. A short walk that
+never leaves `zone.near_home` still ends the outing, through the `zone.home` trigger.
+
+The air conditioner command gives no mode or temperature, so home-control resumes the
+last settings it sent (heating in winter, cooling in summer).
 
 The living room lights are infrared: their state is unknown, and the warm preset
 (`tonePresets.warm` in home-control's devices ConfigMap) turns a light that is
