@@ -16,6 +16,7 @@ Reading rules:
 - Mask sensitive numbers everywhere you write them, keeping only the last 4 digits as "****1234": My Number (マイナンバー), full credit card numbers, bank account numbers, 基礎年金番号, health insurance 記号・番号, driver's licence numbers, passport numbers. Any other number of 12 or more digits is masked the same way.
 - Replace login credentials entirely with "****", keeping no characters: passwords, PINs, and login IDs (ログインID, ユーザーID and the like). Replace any printed statement that reveals or lets a reader derive a credential (for example, that the password is the postal code) with "（認証情報の説明は伏せ字）".
 - If the file is unreadable, or holds several unrelated documents, still answer, with needs_manual_filing: true and the reason.
+- If no full issue date with a day is printed, set document_date to null. The job then dates the page and the file name with the acquisition date ({{ACQUIRED_AT}}), so the page never shows null. The four sections are read by people: never mention frontmatter field names or null there. Write instead, in Japanese, that no issue date is printed and the acquisition date is used, e.g. 「発行日の印字がないため、取得日（2022-08-05）を書類日付としています。」
 
 Answer with the page and nothing else: no preamble, no code fence. It must start with a YAML frontmatter block in exactly this shape, followed by the four sections:
 
