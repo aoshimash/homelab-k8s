@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: home-assistant
-          image: ghcr.io/home-assistant/home-assistant:2026.11@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
+          image: homeassistant/home-assistant:2026.11@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
