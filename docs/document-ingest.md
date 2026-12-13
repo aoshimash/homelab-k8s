@@ -8,6 +8,10 @@ pipeline. Introduced by
 [#379](https://github.com/aoshimash/homelab-k8s/issues/379), part of
 [#376](https://github.com/aoshimash/homelab-k8s/issues/376).
 
+> **Being replaced.** An in-cluster port that writes to the `knowledge-base`
+> repository instead of Outline runs in shadow mode next to this job; see
+> [document-ingest-cluster-job.md](document-ingest-cluster-job.md).
+
 **No code for this pipeline lives in this repository.** It is a prompt run on a
 schedule. This page is its contract: what a finished document looks like, how
 files are filed and named, how processed files are recognized, and the exact

@@ -1,0 +1,35 @@
+name: document-ingest image
+
+# Builds images/document-ingest and pushes it to
+# ghcr.io/aoshimash/document-ingest:sha-<short commit>. The CronJob in
+# k8s/apps/document-ingest pins the tag and digest printed by this job.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/document-ingest/**
+      - .github/workflows/document-ingest-image.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/aoshimash/document-ingest:sha-${GITHUB_SHA::7}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --pull -t "$image" images/document-ingest
+          docker push "$image"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")
+          echo "Pin in k8s/apps/document-ingest/cronjob-ingest.yaml: ${image}@${digest#*@}" | tee -a "$GITHUB_STEP_SUMMARY"

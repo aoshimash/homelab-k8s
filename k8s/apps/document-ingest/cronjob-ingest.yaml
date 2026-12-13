@@ -1,0 +1,99 @@
+# The nightly document-ingest job: PDFs in Google Drive -> wiki pages in the
+# private knowledge-base repository. See docs/document-ingest-in-cluster.md.
+#
+# MODE=shadow writes wiki pages only and never changes Drive, so it can run
+# next to the Mac job (21:00) that still files the PDFs and writes Outline.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: document-ingest
+  namespace: document-ingest
+spec:
+  # Suspended until the image is built and pinned below.
+  suspend: true
+  schedule: "13 20 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: document-ingest
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The image's `node` user.
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: ingest
+              # Placeholder until the first build of images/document-ingest;
+              # replace with the tag@digest that the image workflow prints.
+              image: ghcr.io/aoshimash/document-ingest:sha-pending
+              imagePullPolicy: IfNotPresent
+              command: ["python3", "/config/ingest.py"]
+              env:
+                - name: MODE
+                  value: shadow
+                - name: INCLUDE_FILED
+                  value: "false"
+                - name: MAX_FILES
+                  value: "20"
+                - name: KB_REPO
+                  value: git@github.com:aoshimash/knowledge-base.git
+                - name: HOME
+                  value: /work/home
+              # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN,
+              # DRIVE_INBOX_FOLDER_ID, CLAUDE_CODE_OAUTH_TOKEN
+              envFrom:
+                - secretRef:
+                    name: document-ingest
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: git-key
+                  mountPath: /secrets/git
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+                limits:
+                  cpu: "2"
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          volumes:
+            - name: config
+              configMap:
+                name: document-ingest
+            - name: git-key
+              secret:
+                secretName: document-ingest-git
+                defaultMode: 0400
+            - name: work
+              emptyDir:
+                sizeLimit: 4Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 512Mi
