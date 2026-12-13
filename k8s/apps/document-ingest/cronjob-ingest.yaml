@@ -9,8 +9,7 @@ metadata:
   name: document-ingest
   namespace: document-ingest
 spec:
-  # Suspended until the image is built and pinned below.
-  suspend: true
+  suspend: false
   schedule: "13 20 * * *"
   timeZone: Asia/Tokyo
   concurrencyPolicy: Forbid
@@ -38,9 +37,9 @@ spec:
               type: RuntimeDefault
           containers:
             - name: ingest
-              # Placeholder until the first build of images/document-ingest;
-              # replace with the tag@digest that the image workflow prints.
-              image: ghcr.io/aoshimash/document-ingest:sha-pending
+              # Built by .github/workflows/document-ingest-image.yaml; pin the
+              # tag@digest it prints after each change to images/document-ingest.
+              image: ghcr.io/aoshimash/document-ingest:sha-4bd409b@sha256:16c405685d6063ecdc3f756c1b17b408e9846a7c067861ec9155998c44ef96ee
               imagePullPolicy: IfNotPresent
               command: ["python3", "/config/ingest.py"]
               env:
