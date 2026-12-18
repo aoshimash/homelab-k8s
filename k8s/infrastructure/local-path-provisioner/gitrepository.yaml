@@ -15,7 +15,7 @@ spec:
   interval: 1h0m0s
   url: https://github.com/rancher/local-path-provisioner
   ref:
-    tag: v0.0.38
+    tag: v0.0.39
   # Only the chart is needed; skip the Go sources, tests and docs.
   sparseCheckout:
     - deploy/chart
