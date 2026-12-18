@@ -1,5 +1,5 @@
 clusterName: homelab-cluster
-talosVersion: v1.14.7
+talosVersion: v1.14.8
 kubernetesVersion: v1.37.3
 endpoint: https://192.168.0.10:6443
 
