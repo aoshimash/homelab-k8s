@@ -1,7 +1,7 @@
 # Image for the document-ingest CronJob (k8s/apps/document-ingest).
 # Tools only: the job's script and prompt come from a ConfigMap, so changing
 # them needs no rebuild. Built by .github/workflows/document-ingest-image.yaml.
-FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 LABEL org.opencontainers.image.source="https://github.com/aoshimash/homelab-k8s" \
       org.opencontainers.image.description="Claude Code with poppler, git and Python for the document-ingest job"
